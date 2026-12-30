@@ -1,0 +1,606 @@
+"""Builds the SVG art in assets/ for the profile README.
+
+GitHub shows README images through <img>, which can't load web fonts, so every
+piece of text here is turned into outlines. The art then looks the same on
+every machine, and text widths are measured instead of guessed.
+
+Run from the repo root:
+    uv run --python 3.12 --with fonttools --with uharfbuzz python tools/build.py
+
+Numbers and copy live in the data blocks near the bottom. Edit, rerun, commit.
+"""
+
+import base64
+import html
+import io
+import pathlib
+import urllib.request
+
+import uharfbuzz as hb
+from fontTools.pens.svgPathPen import SVGPathPen
+from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+ASSETS = ROOT / "assets"
+BRAND = ROOT / "tools" / "brand"
+FONT_CACHE = ROOT / "tools" / ".fonts"
+
+FONT_URLS = {
+    "grotesk": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf",
+    "mono": "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf",
+}
+
+# Palette
+BG = "#0A0D14"
+CARD = "#0E121B"
+TILE = "#131826"
+STROKE = "#1D2432"
+TEXT = "#ECEFF5"
+BODY = "#C3CAD8"
+MUTED = "#8B94A7"
+DIM = "#586174"
+GOLD = "#FFB547"
+EMBER = "#FF5A1F"
+FLAME = "#FF3B30"
+CYAN = "#00E5F2"
+GREEN = "#3DDC97"
+
+
+def num(v):
+    s = f"{v:.1f}".rstrip("0").rstrip(".")
+    return "0" if s == "-0" else s
+
+
+GLYPHS = {}  # glyph outlines used by the SVG being built: id -> path data in font units
+
+
+class Face:
+    """One weight of a variable font, shaped with HarfBuzz and drawn as paths.
+
+    Each glyph is defined once per SVG and placed with <use>, which keeps files small.
+    """
+
+    def __init__(self, family, weight):
+        self.id = f"{family[0]}{weight // 100}"
+        FONT_CACHE.mkdir(parents=True, exist_ok=True)
+        path = FONT_CACHE / f"{family}.ttf"
+        if not path.exists():
+            urllib.request.urlretrieve(FONT_URLS[family], path)
+        font = instantiateVariableFont(TTFont(path), {"wght": weight})
+        data = io.BytesIO()
+        font.save(data)
+        self.glyphs = font.getGlyphSet()
+        self.order = font.getGlyphOrder()
+        self.upem = font["head"].unitsPerEm
+        self.hb = hb.Font(hb.Face(hb.Blob(data.getvalue())))
+
+    def shape(self, s, size, tracking=0.0):
+        buf = hb.Buffer()
+        buf.add_str(s)
+        buf.guess_segment_properties()
+        hb.shape(self.hb, buf, {"kern": True, "liga": True})
+        scale = size / self.upem
+        x, out = 0.0, []
+        for info, pos in zip(buf.glyph_infos, buf.glyph_positions):
+            if info.codepoint == 0:
+                raise ValueError(f"missing glyph in {s!r}")
+            out.append((info.codepoint, x + pos.x_offset * scale, pos.y_offset * scale))
+            x += pos.x_advance * scale + tracking
+        return out, (x - tracking if out else 0.0)
+
+    def width(self, s, size, tracking=0.0):
+        return self.shape(s, size, tracking)[1]
+
+    def glyph(self, gid):
+        key = f"{self.id}_{gid}"
+        if key not in GLYPHS:
+            pen = SVGPathPen(self.glyphs, ntos=lambda v: str(round(v)))
+            self.glyphs[self.order[gid]].draw(pen)
+            GLYPHS[key] = pen.getCommands()
+        return key if GLYPHS[key] else None
+
+    def uses(self, s, size, x, y, tracking=0.0, anchor="start"):
+        glyphs, w = self.shape(s, size, tracking)
+        if anchor == "middle":
+            x -= w / 2
+        elif anchor == "end":
+            x -= w
+        k = f"{size / self.upem:.5f}".rstrip("0")
+        out = []
+        for gid, gx, gy in glyphs:
+            key = self.glyph(gid)
+            if key:
+                out.append(f'<use href="#{key}" transform="matrix({k} 0 0 -{k} {num(x + gx)} {num(y - gy)})"/>')
+        return "".join(out), w
+
+
+BOLD = Face("grotesk", 700)
+SEMI = Face("grotesk", 600)
+REG = Face("grotesk", 400)
+MONO = Face("mono", 500)
+MONO_B = Face("mono", 700)
+
+
+def text(face, s, size, x, y, fill, anchor="start", tracking=0.0, attrs=""):
+    body, w = face.uses(s, size, x, y, tracking, anchor)
+    return f'<g fill="{fill}"{attrs}>{body}</g>', w
+
+
+def wrap(face, s, size, max_w):
+    lines, cur = [], ""
+    for word in s.split():
+        trial = f"{cur} {word}".strip()
+        if cur and face.width(trial, size) > max_w:
+            lines.append(cur)
+            cur = word
+        else:
+            cur = trial
+    lines.append(cur)
+    for line in lines:
+        if face.width(line, size) > max_w:
+            raise ValueError(f"word too long for {max_w}px: {line!r}")
+    return lines
+
+
+def svg(w, h, body, title):
+    glyphs = "".join(f'<path id="{k}" d="{d}"/>' for k, d in GLYPHS.items() if d)
+    GLYPHS.clear()
+    title = html.escape(title)
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" '
+        f'width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{title}">'
+        f"<title>{title}</title><defs>{glyphs}</defs>{body}</svg>\n"
+    )
+
+
+def img_uri(name):
+    return "data:image/" + name.rsplit(".", 1)[1] + ";base64," + base64.b64encode((BRAND / name).read_bytes()).decode()
+
+
+def pill(x_right, y, label, dot, face=MONO, size=14, pulse=True):
+    """Rounded tag, right-aligned at x_right, vertically centred on y."""
+    _, tw = face.shape(label, size, 1.2)
+    pad, gap, r = 14, 10, 15
+    w = pad + 8 + gap + tw + pad
+    x = x_right - w
+    t, _ = text(face, label, size, x + pad + 8 + gap, y + size * 0.36, BODY, tracking=1.2)
+    cls = ' class="pulse"' if pulse else ""
+    return (
+        f'<rect x="{num(x)}" y="{num(y - r)}" width="{num(w)}" height="{2 * r}" rx="{r}" '
+        f'fill="#0B0F17" stroke="{STROKE}"/>'
+        f'<circle{cls} cx="{num(x + pad + 4)}" cy="{num(y)}" r="4" fill="{dot}"/>{t}'
+    ), w
+
+
+PULSE_CSS = (
+    "@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}"
+    ".pulse{animation:pulse 2.4s ease-in-out infinite}"
+    "@media (prefers-reduced-motion:reduce){*{animation:none!important}}"
+)
+
+
+# ---------------------------------------------------------------- header
+
+
+def phoenix_mark():
+    """A rising bird drawn as flame feathers. Centred on (0, 0), about 250 x 230."""
+    wing = (
+        "M-10 -2 C-34 -26 -58 -62 -72 -110 C-74 -72 -66 -46 -52 -28 "
+        "C-80 -46 -104 -74 -118 -104 C-120 -58 -96 -24 -66 -6 "
+        "C-94 -14 -116 -30 -132 -52 C-124 -14 -88 14 -40 18 C-28 18 -16 14 -10 -2Z"
+    )
+    body = (
+        "M0 -118 C14 -92 22 -60 16 -30 C30 -14 30 14 18 36 C12 50 6 64 0 84 "
+        "C-6 64 -12 50 -18 36 C-30 14 -30 -14 -16 -30 C-22 -60 -14 -92 0 -118Z"
+    )
+    tail = (
+        "M-8 60 C-14 82 -30 98 -52 108 C-26 110 -10 100 0 84 "
+        "C10 100 26 110 52 108 C30 98 14 82 8 60Z"
+    )
+    shapes = f'<path d="{wing}"/><path d="{wing}" transform="scale(-1 1)"/><path d="{tail}"/><path d="{body}"/>'
+    return shapes
+
+
+def header():
+    W, H = 1200, 380
+    cx, cy = 968, 192
+    NAME_X = 60
+    name_w = BOLD.width("Shubham Barik", 96, -2)
+    out = []
+    defs = f"""
+<defs>
+  <clipPath id="card"><rect width="{W}" height="{H}" rx="24"/></clipPath>
+  <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#1E2634"/></pattern>
+  <radialGradient id="fade" cx=".78" cy=".5" r=".75"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <mask id="dotmask"><rect width="{W}" height="{H}" fill="url(#fade)"/></mask>
+  <radialGradient id="glow" cx="{cx}" cy="{cy}" r="300" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="{EMBER}" stop-opacity=".30"/><stop offset=".45" stop-color="{FLAME}" stop-opacity=".08"/><stop offset="1" stop-color="{FLAME}" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="cyanglow" cx="1180" cy="0" r="320" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="{CYAN}" stop-opacity=".10"/><stop offset="1" stop-color="{CYAN}" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="name" x1="{NAME_X}" y1="0" x2="{num(NAME_X + name_w)}" y2="0" gradientUnits="userSpaceOnUse" spreadMethod="reflect">
+    <stop offset="0" stop-color="{GOLD}"/><stop offset=".5" stop-color="{EMBER}"/><stop offset="1" stop-color="{FLAME}"/>
+    <animateTransform attributeName="gradientTransform" type="translate" values="0 0;{num(name_w)} 0;0 0" dur="9s" repeatCount="indefinite"/>
+  </linearGradient>
+  <linearGradient id="bird" x1="0" y1="-120" x2="0" y2="110" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#FFE3A3"/><stop offset=".3" stop-color="{GOLD}"/><stop offset=".65" stop-color="{EMBER}"/><stop offset="1" stop-color="{FLAME}"/>
+  </linearGradient>
+  <linearGradient id="arc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{GOLD}"/><stop offset="1" stop-color="{FLAME}" stop-opacity="0"/></linearGradient>
+  <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+</defs>"""
+    out.append(defs)
+    out.append(
+        "<style>"
+        + PULSE_CSS
+        + "@keyframes breathe{0%,100%{opacity:.55}50%{opacity:.95}}"
+        ".breathe{animation:breathe 4s ease-in-out infinite}"
+        "@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}"
+        ".cursor{animation:blink 1s step-end infinite}"
+        "@keyframes rise{0%{transform:translate(0,0);opacity:0}12%{opacity:.95}100%{transform:translate(0,-230px);opacity:0}}"
+        "@keyframes riseL{0%{transform:translate(0,0);opacity:0}12%{opacity:.95}100%{transform:translate(-36px,-210px);opacity:0}}"
+        "@keyframes riseR{0%{transform:translate(0,0);opacity:0}12%{opacity:.95}100%{transform:translate(36px,-210px);opacity:0}}"
+        ".e0{animation:rise linear infinite}.e1{animation:riseL linear infinite}.e2{animation:riseR linear infinite}"
+        "</style>"
+    )
+    out.append(f'<g clip-path="url(#card)">')
+    out.append(f'<rect width="{W}" height="{H}" fill="{BG}"/>')
+    out.append(f'<rect width="{W}" height="{H}" fill="url(#dots)" mask="url(#dotmask)"/>')
+    out.append(f'<rect width="{W}" height="{H}" fill="url(#cyanglow)"/>')
+    out.append(f'<circle cx="{cx}" cy="{cy}" r="300" fill="url(#glow)"/>')
+
+    # Orbit rings around the mark.
+    def spin(sec, rev=False):
+        a, b = ("360", "0") if rev else ("0", "360")
+        return (
+            f'<animateTransform attributeName="transform" type="rotate" from="{a} {cx} {cy}" '
+            f'to="{b} {cx} {cy}" dur="{sec}s" repeatCount="indefinite"/>'
+        )
+
+    out.append(
+        f'<g><circle cx="{cx}" cy="{cy}" r="150" fill="none" stroke="#2A3345" stroke-width="1.2" stroke-dasharray="2 9"/>'
+        f'<circle cx="{cx}" cy="{cy - 150}" r="3.5" fill="{CYAN}"/>{spin(48)}</g>'
+    )
+    out.append(
+        f'<g><circle cx="{cx}" cy="{cy}" r="124" fill="none" stroke="url(#arc)" stroke-width="2" '
+        f'stroke-dasharray="230 550" stroke-linecap="round"/>'
+        f'<circle cx="{cx + 124}" cy="{cy}" r="3" fill="{GOLD}"/>{spin(26, rev=True)}</g>'
+    )
+    out.append(
+        f'<g><circle cx="{cx}" cy="{cy}" r="172" fill="none" stroke="{CYAN}" stroke-opacity=".18" '
+        f'stroke-width="1" stroke-dasharray="60 24 6 24"/>{spin(90)}</g>'
+    )
+
+    # The bird: a blurred copy breathes behind the sharp one.
+    mark = phoenix_mark()
+    out.append(
+        f'<g transform="translate({cx} {cy + 4}) scale(.78)">'
+        f'<g class="breathe" fill="{EMBER}" filter="url(#blur)">{mark}</g>'
+        f'<g fill="url(#bird)">{mark}</g>'
+        f'<path d="M0 -96 C8 -76 10 -54 6 -36 L0 -20 L-6 -36 C-10 -54 -8 -76 0 -96Z" fill="#FFF1CF" opacity=".55"/>'
+        f"</g>"
+    )
+
+    # Embers rising off the bird.
+    embers = [
+        (cx - 70, 300, 2.2, 6.0, 0.0, 0), (cx - 30, 320, 1.6, 7.5, 1.2, 1), (cx + 10, 300, 2.6, 5.4, 2.6, 2),
+        (cx + 48, 318, 1.8, 6.8, 0.6, 0), (cx + 86, 296, 2.0, 7.2, 3.4, 2), (cx - 98, 312, 1.4, 8.0, 4.1, 1),
+        (cx - 8, 330, 1.5, 6.2, 4.8, 0), (cx + 120, 320, 1.3, 7.8, 2.0, 2), (cx - 130, 300, 1.7, 6.6, 5.4, 1),
+        (cx + 30, 336, 2.3, 5.8, 3.0, 1), (cx - 52, 336, 1.2, 7.0, 6.0, 0), (cx + 66, 340, 1.5, 6.4, 1.8, 2),
+    ]
+    for i, (x, y, r, dur, delay, kind) in enumerate(embers):
+        color = GOLD if i % 3 else EMBER
+        out.append(
+            f'<circle class="e{kind}" cx="{x}" cy="{y}" r="{r}" fill="{color}" '
+            f'style="animation-duration:{dur}s;animation-delay:-{delay}s"/>'
+        )
+
+    # Left column.
+    x0 = 64
+    out.append(f'<circle class="pulse" cx="{x0 + 6}" cy="74" r="5" fill="{GREEN}"/>')
+    t, w = text(MONO, "phoenixshubham07", 17, x0 + 22, 80, BODY, tracking=0.6)
+    out.append(t)
+    t, _ = text(MONO, "· pune, india", 17, x0 + 22 + w + 12, 80, DIM, tracking=0.6)
+    out.append(t)
+
+    t, _ = text(BOLD, "Shubham Barik", 96, NAME_X, 178, "url(#name)", tracking=-2)
+    out.append(t)
+    t, _ = text(REG, "I build what people only imagine.", 31, x0, 232, TEXT)
+    out.append(t)
+
+    # Typewriter line: one phrase at a time, revealed glyph by glyph.
+    prompt_y = 304
+    t, pw = text(MONO_B, ">", 20, x0, prompt_y, EMBER)
+    out.append(t)
+    t, pw2 = text(MONO, "now shipping", 20, x0 + pw + 12, prompt_y, DIM)
+    out.append(t)
+    px = x0 + pw + 12 + pw2 + 14
+    phrases = [
+        "interactive episodes on starza.live",
+        "AI video tools at supermaya.ai",
+        "Kiln, a 3D engine for AI agents",
+    ]
+    cycle, slot = 13.5, 4.5
+    type_t, hold_t, erase_t = 1.6, 2.2, 0.45
+    for i, phrase in enumerate(phrases):
+        glyphs, total = MONO.shape(phrase, 20)
+        n = len(glyphs)
+        ends = [g[1] for g in glyphs[1:]] + [total]
+        start = i * slot
+        times, widths = [0.0], [0.0]
+
+        def key(t_, w_):
+            t_ = round(t_ / cycle, 5)
+            if t_ > times[-1]:
+                times.append(t_)
+                widths.append(w_)
+
+        key(start, 0.0)
+        for k in range(n):
+            key(start + type_t * (k + 1) / n, ends[k] + 1)
+        key(start + type_t + hold_t, total + 1)
+        for k in range(n - 1, -1, -1):
+            key(start + type_t + hold_t + erase_t * (n - k) / n, ends[k - 1] + 1 if k else 0.0)
+        if times[-1] < 1:
+            times.append(1.0)
+            widths.append(0.0)
+        kt = ";".join(num(t_) if t_ in (0.0, 1.0) else f"{t_:.5f}" for t_ in times)
+        wv = ";".join(num(w_) for w_ in widths)
+        xv = ";".join(num(px + w_ + 3) for w_ in widths)
+        anim = f'dur="{cycle}s" repeatCount="indefinite" calcMode="discrete" keyTimes="{kt}"'
+        out.append(
+            f'<clipPath id="type{i}"><rect x="{num(px)}" y="{prompt_y - 24}" width="0" height="34">'
+            f'<animate attributeName="width" values="{wv}" {anim}/></rect></clipPath>'
+        )
+        t, _ = text(MONO, phrase, 20, px, prompt_y, CYAN)
+        out.append(f'<g clip-path="url(#type{i})">{t}</g>')
+        vis = ";".join("1" if 0 < w_ else "0" for w_ in widths)
+        out.append(
+            f'<rect class="cursor" x="{num(px)}" y="{prompt_y - 18}" width="11" height="22" fill="{CYAN}" opacity="0">'
+            f'<animate attributeName="x" values="{xv}" {anim}/>'
+            f'<animate attributeName="fill-opacity" values="{vis}" {anim}/></rect>'
+        )
+
+    out.append("</g>")
+    out.append(f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="23.5" fill="none" stroke="{STROKE}"/>')
+    assert name_w < cx - 175 - x0, f"name too wide: {name_w}"
+    return svg(W, H, "".join(out), "Shubham Barik. I build what people only imagine.")
+
+
+# ---------------------------------------------------------------- numbers
+
+
+def numbers(stats, note):
+    W, H = 1200, 210
+    out = [f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="20" fill="{CARD}" stroke="{STROKE}"/>']
+    cell = W / len(stats)
+    for i, (big, label, sub) in enumerate(stats):
+        x = i * cell + 44
+        if i:
+            out.append(f'<line x1="{num(i * cell)}" y1="44" x2="{num(i * cell)}" y2="166" stroke="{STROKE}"/>')
+        bw = BOLD.width(big, 62, -1)
+        out.append(
+            f'<linearGradient id="g{i}" x1="{num(x)}" y1="0" x2="{num(x + bw)}" y2="0" gradientUnits="userSpaceOnUse">'
+            f'<stop offset="0" stop-color="{GOLD}"/><stop offset="1" stop-color="{FLAME}"/></linearGradient>'
+        )
+        t, _ = text(BOLD, big, 62, x - 2, 104, f"url(#g{i})", tracking=-1)
+        out.append(t)
+        t, lw = text(MONO_B, label.upper(), 14, x, 140, TEXT, tracking=1.6)
+        out.append(t)
+        t, sw = text(REG, sub, 17, x, 166, MUTED)
+        out.append(t)
+        assert max(lw, sw) < cell - 60, f"stat text too wide: {label} / {sub}"
+    t, _ = text(MONO, note, 12, W - 28, H - 18, DIM, anchor="end", tracking=0.8)
+    out.append(t)
+    title = ", ".join(f"{b} {l} {s}" for b, l, s in stats)
+    return svg(W, H, "".join(out), title)
+
+
+# ---------------------------------------------------------------- experience cards
+
+
+def experience(c):
+    W = 1200
+    lines = wrap(REG, c["summary"], 24, W - 2 * 52)
+    H = 186 + 34 * len(lines) - 8 + 112 + 44
+    a, b = c["colors"]
+    out = [
+        f'<defs><clipPath id="clip"><rect width="{W}" height="{H}" rx="22"/></clipPath>'
+        f'<radialGradient id="glow" cx="{W - 120}" cy="0" r="520" gradientUnits="userSpaceOnUse">'
+        f'<stop offset="0" stop-color="{a}" stop-opacity=".22"/><stop offset=".5" stop-color="{b}" stop-opacity=".06"/>'
+        f'<stop offset="1" stop-color="{b}" stop-opacity="0"/></radialGradient>'
+        f'<linearGradient id="bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{a}"/>'
+        f'<stop offset=".6" stop-color="{b}"/><stop offset="1" stop-color="{b}" stop-opacity="0"/></linearGradient></defs>',
+        f"<style>{PULSE_CSS}</style>",
+        '<g clip-path="url(#clip)">',
+        f'<rect width="{W}" height="{H}" fill="{CARD}"/>',
+        f'<rect width="{W}" height="{H}" fill="url(#glow)"/>',
+        f'<rect width="{W}" height="3" fill="url(#bar)"/>',
+        "</g>",
+        f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="21.5" fill="none" stroke="{STROKE}"/>',
+    ]
+    x0 = 52
+    out.append(c["logo"](x0, 44))
+    tx = x0 + c["logo_w"] + 22
+    t, _ = text(BOLD, c["name"], 46, tx, 92, TEXT, tracking=-0.5)
+    out.append(t)
+    t, _ = text(MONO_B, c["role"], 15, tx, 124, a, tracking=1.6)
+    out.append(t)
+
+    right = W - 48
+    for label in reversed(c["links"]):
+        p, w = pill(right, 72, label, GREEN)
+        out.append(p)
+        right -= w + 12
+
+    y = 186
+    for line in lines:
+        t, _ = text(REG, line, 24, x0, y, TEXT)
+        out.append(t)
+        y += 34
+
+    n = len(c["tiles"])
+    gap = 16
+    tw = (W - 2 * x0 - gap * (n - 1)) / n
+    ty = y - 8
+    for i, (label, desc) in enumerate(c["tiles"]):
+        x = x0 + i * (tw + gap)
+        out.append(f'<rect x="{num(x)}" y="{num(ty)}" width="{num(tw)}" height="112" rx="14" fill="{TILE}" stroke="{STROKE}"/>')
+        out.append(f'<rect x="{num(x + 18)}" y="{num(ty + 22)}" width="18" height="3" rx="1.5" fill="{a}"/>')
+        t, _ = text(SEMI, label, 21, x + 18, ty + 53, TEXT)
+        out.append(t)
+        desc_lines = wrap(REG, desc, 17.5, tw - 34)
+        assert len(desc_lines) <= 2, f"tile text too long: {desc}"
+        for k, line in enumerate(desc_lines):
+            t, _ = text(REG, line, 17.5, x + 18, ty + 79 + k * 22, MUTED)
+            out.append(t)
+    assert ty + 112 <= H - 30, f"{c['name']} card overflows"
+    return svg(W, H, "".join(out), f"{c['name']}: {c['role'].lower()}. {c['summary']}")
+
+
+def supermaya_logo(x, y):
+    return f'<image x="{x}" y="{y + 4}" width="92" height="59" href="{img_uri("supermaya.webp")}"/>'
+
+
+def syntrox_logo(x, y):
+    inner = (BRAND / "syntrox.svg").read_text().split(">", 1)[1].rsplit("</svg>", 1)[0]
+    return f'<svg x="{x}" y="{y - 2}" width="70" height="70" viewBox="0 0 100 100">{inner}</svg>'
+
+
+# ---------------------------------------------------------------- project cards
+
+STATUS = {
+    "live": ("LIVE DEMO", GREEN),
+    "public": ("PUBLIC REPO", CYAN),
+    "private": ("PRIVATE", DIM),
+}
+
+
+def project(p):
+    W, H = 600, 262
+    out = [
+        f'<defs><clipPath id="clip"><rect width="{W}" height="{H}" rx="20"/></clipPath>'
+        f'<linearGradient id="bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{p["color"]}"/>'
+        f'<stop offset="1" stop-color="{p["color"]}" stop-opacity="0"/></linearGradient>'
+        f'<radialGradient id="glow" cx="0" cy="0" r="380" gradientUnits="userSpaceOnUse">'
+        f'<stop offset="0" stop-color="{p["color"]}" stop-opacity=".10"/><stop offset="1" stop-color="{p["color"]}" stop-opacity="0"/></radialGradient></defs>',
+        f"<style>{PULSE_CSS}</style>",
+        '<g clip-path="url(#clip)">',
+        f'<rect width="{W}" height="{H}" fill="{CARD}"/><rect width="{W}" height="{H}" fill="url(#glow)"/>',
+        f'<rect width="{W}" height="3" fill="url(#bar)"/></g>',
+        f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="19.5" fill="none" stroke="{STROKE}"/>',
+    ]
+    x0 = 36
+    out.append(f'<circle cx="{x0 + 6}" cy="47" r="6" fill="{p["color"]}"/>')
+    t, _ = text(MONO, p["lang"], 16, x0 + 22, 52, MUTED, tracking=0.6)
+    out.append(t)
+    label, dot = STATUS[p["status"]]
+    pl, _ = pill(W - 30, 47, label, dot, size=13, pulse=p["status"] == "live")
+    out.append(pl)
+    t, _ = text(BOLD, p["name"], 38, x0, 114, TEXT, tracking=-0.5)
+    out.append(t)
+    lines = wrap(REG, p["desc"], 21, W - 2 * x0)
+    assert len(lines) <= 2, f"{p['name']} description is {len(lines)} lines"
+    for k, line in enumerate(lines):
+        t, _ = text(REG, line, 21, x0, 154 + k * 29, BODY)
+        out.append(t)
+    t, mw = text(MONO, p["stats"], 16, x0, H - 32, p["color"], tracking=0.3)
+    out.append(t)
+    assert mw < W - 2 * x0, f"{p['name']} stats too wide"
+    return svg(W, H, "".join(out), f"{p['name']} ({p['lang']}): {p['desc']}")
+
+
+# ---------------------------------------------------------------- data
+
+STATS = [
+    ("2,438", "contributions", "in the last year"),
+    ("466", "merged PRs", "at Supermaya, since July"),
+    ("1,486", "commits", "across 3 Supermaya repos"),
+    ("#1", "committer", "on all three of them"),
+]
+STATS_NOTE = "AS OF DEC 31, 2026"
+
+SUPERMAYA = {
+    "name": "Supermaya",
+    "role": "ENGINEER · JUL 2026 → NOW",
+    "colors": ("#7C8CFF", "#C063F5"),
+    "logo": supermaya_logo,
+    "logo_w": 92,
+    "links": ["app.supermaya.ai", "starza.live"],
+    "summary": "The AI drama and world studio, and Starza, where viewers play inside the episode.",
+    "tiles": [
+        ("Starza web", "Interactive player, AI characters, CDN video"),
+        ("Starza Android", "Native Kotlin + Compose app, built solo"),
+        ("Worlds", "An agent makes creators' own footage interactive"),
+        ("Adaptations", "Re-renders a whole film, shot by shot, in a new look"),
+    ],
+}
+
+SYNTROX = {
+    "name": "Syntrox",
+    "role": "FRONTEND & DESIGN · 2026 → NOW",
+    "colors": ("#3B82F6", "#22D3EE"),
+    "logo": syntrox_logo,
+    "logo_w": 70,
+    "links": ["syntrox.io"],
+    "summary": "Runtime guardrails for AI agents: a judge checks every reply and tool call, with a kill switch.",
+    "tiles": [
+        ("syntrox.io", "I run the site: 323 commits this year"),
+        ("Demo console", "Redesigned the AgentEval demo console"),
+        ("3D telemetry", "Live agent traffic in React Three Fiber"),
+        ("Fast first load", "900 KB of WebGL kept off the critical path"),
+    ],
+}
+
+PROJECTS = [
+    {
+        "slug": "kiln", "name": "Kiln", "lang": "Rust", "color": "#DEA584", "status": "private",
+        "desc": "A 3D engine AI agents can drive: one line per object, and you watch the scene build live.",
+        "stats": "8.9 MB binary · 5 ms previews · MCP server",
+    },
+    {
+        "slug": "precedent", "name": "Precedent", "lang": "Python · INNOVEDAM 2026", "color": "#4B8BBE", "status": "public",
+        "desc": "Organizational memory: what was decided, when, why, and who is allowed to know it.",
+        "stats": "900/900 eval · 0 leaks · Postgres row-level security",
+    },
+    {
+        "slug": "captions", "name": "Captions Engine", "lang": "Python", "color": "#F2C94C", "status": "live",
+        "desc": "Burned-in Hindi and English captions. An LLM fixes the transcript; a style engine animates it.",
+        "stats": "18 fonts · 7 animations · JSON style contract",
+    },
+    {
+        "slug": "kismet", "name": "Kismet", "lang": "TypeScript", "color": "#3178C6", "status": "live",
+        "desc": "A life sim in an explorable 3D town, in the browser. Your choices come back years later.",
+        "stats": "seeded engine · 1,000-life headless sim · PWA",
+    },
+    {
+        "slug": "algoclash", "name": "AlgoClash", "lang": "JavaScript", "color": "#F1E05A", "status": "live",
+        "desc": "Real-time 1v1 coding battles, with a sandboxed judge and your rival's cursor on screen.",
+        "stats": "Socket.io · Redis pub/sub · Piston judge",
+    },
+    {
+        "slug": "ingredio", "name": "Ingredio", "lang": "TypeScript · HACKWARTS", "color": "#2BBC8A", "status": "public",
+        "desc": "An offline food label scanner. Models run on the phone and call the cloud only when unsure.",
+        "stats": "Transformers.js · MiniLM · Gemini OCR",
+    },
+]
+
+
+def main():
+    ASSETS.mkdir(exist_ok=True)
+    files = {
+        "header.svg": header(),
+        "numbers.svg": numbers(STATS, STATS_NOTE),
+        "supermaya.svg": experience(SUPERMAYA),
+        "syntrox.svg": experience(SYNTROX),
+    }
+    for p in PROJECTS:
+        files[f"project-{p['slug']}.svg"] = project(p)
+    for name, body in files.items():
+        (ASSETS / name).write_text(body, encoding="utf-8")
+        print(f"{name:28} {len(body) / 1024:6.1f} KB")
+
+
+if __name__ == "__main__":
+    main()
