@@ -13,7 +13,15 @@ uv run --python 3.12 --with fonttools --with uharfbuzz python tools/build.py
 The script downloads its two fonts into `tools/.fonts/` (ignored by git) on the first run. It fails
 loudly when a line of text no longer fits its box, so shorten the copy rather than the check.
 
-The contribution snake is drawn every day by `.github/workflows/snake.yml` into the `output` branch.
+`activity.py` draws the Activity chart from the GitHub contribution calendar, which counts private
+work too. `.github/workflows/activity.yml` runs it every day and publishes `activity.svg` to the
+`output` branch. To try it locally:
+
+```
+GITHUB_TOKEN=$(gh auth token) uv run --python 3.12 --with fonttools --with uharfbuzz python tools/activity.py --out dist
+```
+
+Dates worth marking on the trend line live in `MILESTONES` at the top of `activity.py`.
 
 ## Third-party material
 

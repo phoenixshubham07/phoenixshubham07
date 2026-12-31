@@ -127,6 +127,20 @@ def text(face, s, size, x, y, fill, anchor="start", tracking=0.0, attrs=""):
     return f'<g fill="{fill}"{attrs}>{body}</g>', w
 
 
+def gradient_text(face, s, size, x, y, gradient, clip_id, tracking=0.0):
+    """Text filled with one gradient across the whole word.
+
+    A gradient set as the fill of the glyph <use>s would resolve inside each glyph's
+    scaled coordinate system, so instead the glyphs clip a rect that carries it.
+    """
+    body, w = face.uses(s, size, x, y, tracking)
+    return (
+        f'<clipPath id="{clip_id}">{body}</clipPath>'
+        f'<rect x="{num(x - size * 0.2)}" y="{num(y - size)}" width="{num(w + size * 0.4)}" height="{num(size * 1.3)}" '
+        f'fill="url(#{gradient})" clip-path="url(#{clip_id})"/>'
+    ), w
+
+
 def wrap(face, s, size, max_w):
     lines, cur = [], ""
     for word in s.split():
@@ -304,7 +318,7 @@ def header():
     t, _ = text(MONO, "· pune, india", 17, x0 + 22 + w + 12, 80, DIM, tracking=0.6)
     out.append(t)
 
-    t, _ = text(BOLD, "Shubham Barik", 96, NAME_X, 178, "url(#name)", tracking=-2)
+    t, _ = gradient_text(BOLD, "Shubham Barik", 96, NAME_X, 178, "name", "nameclip", tracking=-2)
     out.append(t)
     t, _ = text(REG, "I build what people only imagine.", 31, x0, 232, TEXT)
     out.append(t)
@@ -384,7 +398,7 @@ def numbers(stats, note):
             f'<linearGradient id="g{i}" x1="{num(x)}" y1="0" x2="{num(x + bw)}" y2="0" gradientUnits="userSpaceOnUse">'
             f'<stop offset="0" stop-color="{GOLD}"/><stop offset="1" stop-color="{FLAME}"/></linearGradient>'
         )
-        t, _ = text(BOLD, big, 62, x - 2, 104, f"url(#g{i})", tracking=-1)
+        t, _ = gradient_text(BOLD, big, 62, x - 2, 104, f"g{i}", f"numclip{i}", tracking=-1)
         out.append(t)
         t, lw = text(MONO_B, label.upper(), 14, x, 140, TEXT, tracking=1.6)
         out.append(t)
@@ -514,7 +528,6 @@ def project(p):
 # ---------------------------------------------------------------- data
 
 STATS = [
-    ("2,438", "contributions", "in the last year"),
     ("466", "merged PRs", "at Supermaya, since July"),
     ("1,486", "commits", "across 3 Supermaya repos"),
     ("#1", "committer", "on all three of them"),
