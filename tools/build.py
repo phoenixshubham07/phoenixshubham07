@@ -437,8 +437,11 @@ def experience(c):
     x0 = 52
     out.append(c["logo"](x0, 44))
     tx = x0 + c["logo_w"] + 22
-    t, _ = text(BOLD, c["name"], 46, tx, 92, TEXT, tracking=-0.5)
-    out.append(t)
+    if "title" in c:
+        out.append(c["title"](tx, 92))
+    else:
+        t, _ = text(BOLD, c["name"], 46, tx, 92, TEXT, tracking=-0.5)
+        out.append(t)
     t, _ = text(MONO_B, c["role"], 15, tx, 124, a, tracking=1.6)
     out.append(t)
 
@@ -480,6 +483,24 @@ def supermaya_logo(x, y):
 def syntrox_logo(x, y):
     inner = (BRAND / "syntrox.svg").read_text().split(">", 1)[1].rsplit("</svg>", 1)[0]
     return f'<svg x="{x}" y="{y - 2}" width="70" height="70" viewBox="0 0 100 100">{inner}</svg>'
+
+
+def algoclash_logo(x, y):
+    t, _ = text(MONO_B, "//", 34, x + 35, y + 45, FLAME, anchor="middle", tracking=-4)
+    return (
+        f'<rect x="{x}" y="{y - 2}" width="70" height="70" rx="16" fill="#05070D" stroke="{STROKE}"/>'
+        f'<rect x="{x + 23}" y="{y + 52}" width="24" height="3" rx="1.5" fill="{CYAN}"/>{t}'
+    )
+
+
+def algoclash_title(x, y):
+    """The algo//CLASH wordmark."""
+    out, w = [], 0.0
+    for face, part, fill in ((REG, "algo", TEXT), (BOLD, "//", FLAME), (BOLD, "CLASH", CYAN)):
+        t, pw = text(face, part, 46, x + w, y, fill, tracking=-0.5)
+        out.append(t)
+        w += pw + 4
+    return "".join(out)
 
 
 # ---------------------------------------------------------------- project cards
@@ -525,6 +546,56 @@ def project(p):
     return svg(W, H, "".join(out), f"{p['name']} ({p['lang']}): {p['desc']}")
 
 
+def project_wide(p):
+    """A full-width featured project: text and a code sample on the left, a picture on the right."""
+    W, H = 1200, 420
+    ix, iy, iw, ih = W - 16 - 544, 16, 544, H - 32
+    out = [
+        f'<defs><clipPath id="clip"><rect width="{W}" height="{H}" rx="20"/></clipPath>'
+        f'<clipPath id="pic"><rect x="{ix}" y="{iy}" width="{iw}" height="{ih}" rx="14"/></clipPath>'
+        f'<linearGradient id="bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{p["color"]}"/>'
+        f'<stop offset=".5" stop-color="{p["color"]}" stop-opacity="0"/></linearGradient>'
+        f'<radialGradient id="glow" cx="0" cy="0" r="520" gradientUnits="userSpaceOnUse">'
+        f'<stop offset="0" stop-color="{p["color"]}" stop-opacity=".12"/><stop offset="1" stop-color="{p["color"]}" stop-opacity="0"/></radialGradient></defs>',
+        '<g clip-path="url(#clip)">',
+        f'<rect width="{W}" height="{H}" fill="{CARD}"/><rect width="{W}" height="{H}" fill="url(#glow)"/>',
+        f'<rect width="{W}" height="3" fill="url(#bar)"/></g>',
+        f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="19.5" fill="none" stroke="{STROKE}"/>',
+        f'<image x="{ix}" y="{iy}" width="{iw}" height="{ih}" preserveAspectRatio="xMidYMid slice" '
+        f'clip-path="url(#pic)" href="{img_uri(p["image"])}"/>',
+        f'<rect x="{ix + .5}" y="{iy + .5}" width="{iw - 1}" height="{ih - 1}" rx="13.5" fill="none" stroke="#000" stroke-opacity=".25"/>',
+    ]
+    cap, cw = text(MONO, p["caption"], 13, ix + 30, iy + ih - 22, TEXT, tracking=0.6)
+    out.append(f'<rect x="{ix + 16}" y="{iy + ih - 44}" width="{num(cw + 28)}" height="32" rx="16" fill="#0A0D14" fill-opacity=".82"/>{cap}')
+
+    x0, col = 44, ix - 44 - 40
+    out.append(f'<circle cx="{x0 + 6}" cy="51" r="6" fill="{p["color"]}"/>')
+    t, lw = text(MONO, p["lang"], 16, x0 + 22, 56, MUTED, tracking=0.6)
+    out.append(t)
+    label, dot = STATUS[p["status"]]
+    _, pw = pill(0, 51, label, dot, size=13, pulse=False)
+    pl, _ = pill(x0 + 22 + lw + 18 + pw, 51, label, dot, size=13, pulse=False)
+    out.append(pl)
+    t, _ = text(BOLD, p["name"], 54, x0 - 2, 128, TEXT, tracking=-1)
+    out.append(t)
+    lines = wrap(REG, p["desc"], 22, col)
+    assert len(lines) <= 2, f"{p['name']} description is {len(lines)} lines"
+    for k, line in enumerate(lines):
+        t, _ = text(REG, line, 22, x0, 172 + k * 31, BODY)
+        out.append(t)
+    by = 172 + 31 * len(lines) + 10
+    out.append(f'<rect x="{x0}" y="{by}" width="{col}" height="{26 * len(p["code"]) + 24}" rx="12" fill="#080B11" stroke="{STROKE}"/>')
+    for k, line in enumerate(p["code"]):
+        t, cw = text(MONO, line, 15, x0 + 18, by + 30 + k * 26, BODY)
+        out.append(t)
+        assert cw < col - 36, f"code line too wide: {line}"
+    t, mw = text(MONO, p["stats"], 16, x0, H - 34, p["color"], tracking=0.3)
+    out.append(t)
+    assert mw < col, f"{p['name']} stats too wide"
+    assert by + 26 * len(p["code"]) + 24 < H - 58, f"{p['name']} card overflows"
+    return svg(W, H, "".join(out), f"{p['name']} ({p['lang']}): {p['desc']}")
+
+
 # ---------------------------------------------------------------- data
 
 STATS = [
@@ -552,7 +623,7 @@ SUPERMAYA = {
 
 SYNTROX = {
     "name": "Syntrox",
-    "role": "ENGINEER · BACKEND, FINE-TUNING, FRONTEND · 2026 → NOW",
+    "role": "FOUNDING ENGINEER · BACKEND, FINE-TUNING, FRONTEND · 2026 → NOW",
     "colors": ("#3B82F6", "#22D3EE"),
     "logo": syntrox_logo,
     "logo_w": 70,
@@ -561,36 +632,43 @@ SYNTROX = {
     "tiles": [
         ("Fine-tuning", "QLoRA judges: kappa 0.67 to 0.92"),
         ("Backend", "The judge server and its Docker stack"),
-        ("syntrox.io", "The site and the demo consoles, 323 commits"),
+        ("Consoles", "Voice Guard and the AgentEval demo console"),
         ("3D telemetry", "Live agent traffic in React Three Fiber"),
     ],
 }
 
+ALGOCLASH = {
+    "name": "AlgoClash",
+    "title": algoclash_title,
+    "role": "FOUNDER · 2026",
+    "colors": (CYAN, FLAME),
+    "logo": algoclash_logo,
+    "logo_w": 70,
+    "links": ["algoclash.com"],
+    "summary": "My own startup: real-time 1v1 coding battles, a live judge and your rival on screen.",
+    "tiles": [
+        ("Match engine", "1v1 matchmaking and live rooms on Socket.io"),
+        ("Code judge", "Sandboxed C++, Java and Python on Piston"),
+        ("Ghost cursors", "Your rival's cursor, streamed at 18 Hz"),
+        ("Tournaments", "Single-elimination brackets in Postgres"),
+    ],
+}
+
+KILN = {
+    "name": "Kiln", "lang": "Rust", "color": "#DEA584", "status": "private",
+    "desc": "A 3D engine AI agents can drive. A model writes one line per object, and you watch the scene build live.",
+    # Lines from examples/living_room.kiln, the script behind the picture.
+    "code": ['sofa = sofa(color="navy") | against("north_wall")', 'lamp = lamp(style="floor") | right_of(sofa)', 'mug  = mug() | on(coffee)'],
+    "stats": "8.9 MB binary · 5 ms previews · MCP server",
+    "image": "kiln-living-room.webp",
+    "caption": "RENDERED BY KILN",
+}
+
 PROJECTS = [
-    {
-        "slug": "kiln", "name": "Kiln", "lang": "Rust", "color": "#DEA584", "status": "private",
-        "desc": "A 3D engine AI agents can drive: one line per object, and you watch the scene build live.",
-        "stats": "8.9 MB binary · 5 ms previews · MCP server",
-    },
     {
         "slug": "precedent", "name": "Precedent", "lang": "Python · INNOVEDAM 2026", "color": "#4B8BBE", "status": "public",
         "desc": "Organizational memory: what was decided, when, why, and who is allowed to know it.",
         "stats": "900/900 eval · 0 leaks · Postgres row-level security",
-    },
-    {
-        "slug": "captions", "name": "Captions Engine", "lang": "Python", "color": "#F2C94C", "status": "live",
-        "desc": "Burned-in Hindi and English captions. An LLM fixes the transcript; a style engine animates it.",
-        "stats": "18 fonts · 7 animations · JSON style contract",
-    },
-    {
-        "slug": "kismet", "name": "Kismet", "lang": "TypeScript", "color": "#3178C6", "status": "live",
-        "desc": "A life sim in an explorable 3D town, in the browser. Your choices come back years later.",
-        "stats": "seeded engine · 1,000-life headless sim · PWA",
-    },
-    {
-        "slug": "algoclash", "name": "AlgoClash", "lang": "JavaScript", "color": "#F1E05A", "status": "live",
-        "desc": "Real-time 1v1 coding battles, with a sandboxed judge and your rival's cursor on screen.",
-        "stats": "Socket.io · Redis pub/sub · Piston judge",
     },
     {
         "slug": "ingredio", "name": "Ingredio", "lang": "TypeScript · HACKWARTS", "color": "#2BBC8A", "status": "public",
@@ -607,6 +685,8 @@ def main():
         "numbers.svg": numbers(STATS, STATS_NOTE),
         "supermaya.svg": experience(SUPERMAYA),
         "syntrox.svg": experience(SYNTROX),
+        "algoclash.svg": experience(ALGOCLASH),
+        "project-kiln.svg": project_wide(KILN),
     }
     for p in PROJECTS:
         files[f"project-{p['slug']}.svg"] = project(p)

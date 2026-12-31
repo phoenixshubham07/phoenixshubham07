@@ -3,13 +3,14 @@
 </a>
 
 <p align="center">
-  <a href="https://www.linkedin.com/in/shubhambarik"><img src="https://img.shields.io/badge/LinkedIn-shubhambarik-00E5F2?style=flat-square&logo=linkedin&logoColor=white&labelColor=0E121B" alt="LinkedIn" /></a>
+  <a href="https://shubhambarik.com"><img src="https://img.shields.io/badge/Web-shubhambarik.com-ECEFF5?style=flat-square&labelColor=0E121B" alt="shubhambarik.com" /></a>
+  <a href="https://www.linkedin.com/in/shubham-barik/"><img src="https://img.shields.io/badge/LinkedIn-shubham--barik-00E5F2?style=flat-square&logo=linkedin&logoColor=white&labelColor=0E121B" alt="LinkedIn" /></a>
   <a href="mailto:shubhambarik2006@gmail.com"><img src="https://img.shields.io/badge/Email-shubhambarik2006-FF5A1F?style=flat-square&logo=gmail&logoColor=white&labelColor=0E121B" alt="Email" /></a>
   <a href="https://starza.live"><img src="https://img.shields.io/badge/Play-starza.live-FFB547?style=flat-square&labelColor=0E121B" alt="starza.live" /></a>
   <a href="https://supermaya.ai"><img src="https://img.shields.io/badge/Studio-supermaya.ai-C063F5?style=flat-square&labelColor=0E121B" alt="supermaya.ai" /></a>
 </p>
 
-I'm Shubham, an engineer in Pune. I work at [Supermaya](https://supermaya.ai), an AI drama and world studio, and on [Starza](https://starza.live), its streaming app where viewers play inside the episode. Since July 2026 I've merged 466 pull requests there, and I'm the top committer on the backend, the web app and Starza. I'm also an engineer at [Syntrox](https://syntrox.io), where I fine-tune its judge model and work on the backend and frontend. On the side I build engines and games. Next up: open source contributions in 2027.
+I'm Shubham, an engineer in Pune. I work at [Supermaya](https://supermaya.ai), an AI drama and world studio, and on [Starza](https://starza.live), its streaming app where viewers play inside the episode. Since July 2026 I've merged 466 pull requests there, and I'm the top committer on the backend, the web app and Starza. I'm also a founding engineer at [Syntrox](https://syntrox.io), where I fine-tune its judge model and work on the backend and frontend, and I founded [AlgoClash](https://algoclash.com), real-time 1v1 coding battles. On the side I build engines and games. Next up: open source contributions in 2027.
 
 <img src="assets/numbers.svg" width="100%" alt="466 merged PRs at Supermaya since July 2026. 1,486 commits across 3 Supermaya repos. Top committer on all three." />
 
@@ -40,7 +41,7 @@ I'm Shubham, an engineer in Pune. I work at [Supermaya](https://supermaya.ai), a
 <br />
 
 <a href="https://syntrox.io">
-  <img src="assets/syntrox.svg" width="100%" alt="Syntrox. Engineer across backend, fine-tuning and frontend, 2026 to now. Runtime guardrails for AI agents." />
+  <img src="assets/syntrox.svg" width="100%" alt="Syntrox. Founding engineer across backend, fine-tuning and frontend, 2026 to now. Runtime guardrails for AI agents." />
 </a>
 
 **Fine-tuning.** I fine-tune Nucleus, the judge model behind Syntrox: Qwen3-4B with one QLoRA adapter per industry, trained with Unsloth.
@@ -49,18 +50,30 @@ I'm Shubham, an engineer in Pune. I work at [Supermaya](https://supermaya.ai), a
 
 **Backend.** I work on the Nucleus judge server and the platform around it. I closed a prompt-injection hole in the judge, built the OT-security demo pack, and brought up the full Docker stack.
 
-**Frontend.** I run [syntrox.io](https://syntrox.io) (323 commits this year), built the Voice Guard console and redesigned the AgentEval demo console. The site's live 3D telemetry scene runs in React Three Fiber, with the 900 KB WebGL bundle kept off the first load.
+**Frontend.** I built the Voice Guard console, redesigned the AgentEval demo console, and made the live 3D telemetry scene on [syntrox.io](https://syntrox.io) in React Three Fiber, with its 900 KB WebGL bundle kept off the first load.
 
 `Python` `FastAPI` `Qwen3` `Unsloth` `QLoRA` `Ollama` `Docker` `React` `Three.js` `React Three Fiber`
 
+<br />
+
+<a href="https://algoclash.com">
+  <img src="assets/algoclash.svg" width="100%" alt="AlgoClash, my own startup. Founder, 2026. Real-time 1v1 coding battles: match engine, code judge, ghost cursors and tournaments." />
+</a>
+
+**[AlgoClash](https://algoclash.com)** is my own startup: two coders, one problem, one clock. I built it end to end, from the brand and its cyberpunk UI kit to the match engine and the judge.
+- **Match engine.** 1v1 matchmaking and game rooms over Socket.io, on an Express backend with Supabase Postgres.
+- **Code judge.** Submissions in C++, Java and Python run sandboxed on Piston and get deterministic verdicts, against a bank of 40 verified blitz problems.
+- **Ghost cursors.** Your rival's cursor streams to your screen at 18 Hz, so a remote match feels face to face.
+- **Tournaments.** Single-elimination brackets run by PostgreSQL stored procedures, with reconnect windows for dropped players.
+
+`React` `Node.js` `Express` `Socket.io` `PostgreSQL` `Supabase` `Piston`
+
 ## Things I've built
 
+<img src="assets/project-kiln.svg" width="100%" alt="Kiln (Rust, private): a 3D engine AI agents can drive. A living room rendered by Kiln, next to the script lines that placed the sofa, lamp and mug. 8.9 MB binary, 5 ms previews, MCP server." />
+
 <p align="center">
-  <img src="assets/project-kiln.svg" width="49%" alt="Kiln (Rust, private): a 3D engine AI agents can drive. 8.9 MB binary, 5 ms previews, MCP server." />
   <a href="https://github.com/phoenixshubham07/precedent"><img src="assets/project-precedent.svg" width="49%" alt="Precedent (Python, INNOVEDAM 2026): organizational memory. 900/900 eval, 0 leaks, Postgres row-level security." /></a>
-  <a href="https://captions-engine.vercel.app"><img src="assets/project-captions.svg" width="49%" alt="Captions Engine (Python, live demo): burned-in Hindi and English captions." /></a>
-  <a href="https://kismet-life.vercel.app"><img src="assets/project-kismet.svg" width="49%" alt="Kismet (TypeScript, live demo): a life sim in an explorable 3D town, in the browser." /></a>
-  <a href="https://algo-clash.vercel.app"><img src="assets/project-algoclash.svg" width="49%" alt="AlgoClash (JavaScript, live demo): real-time 1v1 coding battles." /></a>
   <a href="https://github.com/phoenixshubham07/Ingredio_ai"><img src="assets/project-ingredio.svg" width="49%" alt="Ingredio (TypeScript, HACKWARTS): an offline food label scanner." /></a>
 </p>
 
