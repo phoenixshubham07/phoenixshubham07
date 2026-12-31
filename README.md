@@ -9,7 +9,7 @@
   <a href="https://supermaya.ai"><img src="https://img.shields.io/badge/Studio-supermaya.ai-C063F5?style=flat-square&labelColor=0E121B" alt="supermaya.ai" /></a>
 </p>
 
-I'm Shubham, an engineer in Pune. I work at [Supermaya](https://supermaya.ai), an AI drama and world studio, and on [Starza](https://starza.live), its streaming app where viewers play inside the episode. Since July 2026 I've merged 466 pull requests there, and I'm the top committer on the backend, the web app and Starza. I also do frontend and design for [Syntrox](https://syntrox.io), and I build engines and games on the side. Next up: open source contributions in 2027.
+I'm Shubham, an engineer in Pune. I work at [Supermaya](https://supermaya.ai), an AI drama and world studio, and on [Starza](https://starza.live), its streaming app where viewers play inside the episode. Since July 2026 I've merged 466 pull requests there, and I'm the top committer on the backend, the web app and Starza. I'm also an engineer at [Syntrox](https://syntrox.io), where I fine-tune its judge model and work on the backend and frontend. On the side I build engines and games. Next up: open source contributions in 2027.
 
 <img src="assets/numbers.svg" width="100%" alt="466 merged PRs at Supermaya since July 2026. 1,486 commits across 3 Supermaya repos. Top committer on all three." />
 
@@ -40,13 +40,18 @@ I'm Shubham, an engineer in Pune. I work at [Supermaya](https://supermaya.ai), a
 <br />
 
 <a href="https://syntrox.io">
-  <img src="assets/syntrox.svg" width="100%" alt="Syntrox. Frontend and design, 2026 to now. Runtime guardrails for AI agents." />
+  <img src="assets/syntrox.svg" width="100%" alt="Syntrox. Engineer across backend, fine-tuning and frontend, 2026 to now. Runtime guardrails for AI agents." />
 </a>
 
-- I run [syntrox.io](https://syntrox.io) (323 commits this year) and redesigned the demo console for AgentEval, Syntrox's agent observability product.
-- Built a live 3D telemetry scene in React Three Fiber. Route-level code splitting keeps the 900 KB WebGL bundle off the first load, and the render loop only draws on demand while the scene is on screen.
+**Fine-tuning.** I fine-tune Nucleus, the judge model behind Syntrox: Qwen3-4B with one QLoRA adapter per industry, trained with Unsloth.
+- The AML and industrial adapters pass the ship gate. Cohen's kappa against held-out labels went from 0.70 to 0.82 and from 0.67 to 0.92.
+- Fixed the training-data generator across all five industries, and wrote the step that merges adapters into the weights after Ollama dropped LoRA adapter support.
 
-`React` `Vite` `Three.js` `React Three Fiber` `Framer Motion` `Tailwind CSS`
+**Backend.** I work on the Nucleus judge server and the platform around it. I closed a prompt-injection hole in the judge, built the OT-security demo pack, and brought up the full Docker stack.
+
+**Frontend.** I run [syntrox.io](https://syntrox.io) (323 commits this year), built the Voice Guard console and redesigned the AgentEval demo console. The site's live 3D telemetry scene runs in React Three Fiber, with the 900 KB WebGL bundle kept off the first load.
+
+`Python` `FastAPI` `Qwen3` `Unsloth` `QLoRA` `Ollama` `Docker` `React` `Three.js` `React Three Fiber`
 
 ## Things I've built
 

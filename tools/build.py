@@ -552,17 +552,17 @@ SUPERMAYA = {
 
 SYNTROX = {
     "name": "Syntrox",
-    "role": "FRONTEND & DESIGN · 2026 → NOW",
+    "role": "ENGINEER · BACKEND, FINE-TUNING, FRONTEND · 2026 → NOW",
     "colors": ("#3B82F6", "#22D3EE"),
     "logo": syntrox_logo,
     "logo_w": 70,
     "links": ["syntrox.io"],
     "summary": "Runtime guardrails for AI agents: a judge checks every reply and tool call, with a kill switch.",
     "tiles": [
-        ("syntrox.io", "I run the site: 323 commits this year"),
-        ("Demo console", "Redesigned the AgentEval demo console"),
+        ("Fine-tuning", "QLoRA judges: kappa 0.67 to 0.92"),
+        ("Backend", "The judge server and its Docker stack"),
+        ("syntrox.io", "The site and the demo consoles, 323 commits"),
         ("3D telemetry", "Live agent traffic in React Three Fiber"),
-        ("Fast first load", "900 KB of WebGL kept off the critical path"),
     ],
 }
 
