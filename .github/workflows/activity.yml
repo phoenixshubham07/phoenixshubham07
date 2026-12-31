@@ -24,7 +24,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v10
+      # setup-uv publishes exact release tags only; there is no moving v10 tag.
+      - uses: astral-sh/setup-uv@v10.4.2
 
       - name: Draw the chart from the contribution calendar
         run: uv run --python 3.12 --with fonttools --with uharfbuzz python tools/activity.py --user "${{ github.repository_owner }}" --out dist
