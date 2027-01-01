@@ -213,7 +213,7 @@ def leaf(root, tip, width, bend=0.0):
 
 
 def phoenix():
-    """A phoenix rising, wings raised, head in profile. Centred near (0, 0), about 330 x 340.
+    """A symbolic phoenix: raised flame wings, a rising flame body, a fanned tail. About 330 x 400.
 
     Returns (defs, art). The art is a <g id="px-art">; draw it with <use> so a blurred
     copy can glow behind it and stay in step with the wing beat.
@@ -278,23 +278,13 @@ def phoenix():
         parts.append(f'<path d="{leaf((12, 56), (92, 168), 6, bend=18)}" fill="url(#px-tail)"/>')
         return "".join(parts)
 
-    body = leaf((0, -80), (0, 70), 44, 0)
-    neck = leaf((2, -48), (-4, -106), 22, bend=-4)
-    head = (
-        '<g transform="translate(-4 -110) scale(1.45) translate(4 110)">'
-        '<path d="M-14 -110 Q-6 -124 6 -118 Q12 -110 6 -100 Q-2 -94 -10 -98 Q-16 -102 -14 -110Z" fill="url(#px-body)"/>'
-        '<path d="M-13 -109 L-32 -103 L-12 -100Z" fill="#FFB547"/>'  # beak
-        '<circle cx="-5" cy="-110" r="1.9" fill="#3B1206"/></g>'
-    )
-    crest = "".join(
-        f'<path d="{leaf((2, -122), tip, 6, bend=b)}" fill="url(#px-fire)"/>'
-        for tip, b in (((42, -166), 8), ((22, -176), 6), ((2, -172), 4))
-    )
+    # A symbol, not a literal bird: the body is one tall flame rising between the wings.
+    body = leaf((0, 72), (0, -156), 46, 0)
+    core = leaf((0, 44), (0, -122), 17, 0)
     art = (
         f'<g id="px-art">{tail()}'
         f'<g transform="scale(-1 1)">{wing()}</g>{wing()}'
-        f'<path d="{body}" fill="url(#px-body)"/><path d="{neck}" fill="url(#px-body)"/>'
-        f"{crest}{head}</g>"
+        f'<path d="{body}" fill="url(#px-body)"/><path d="{core}" fill="#FFF6E0" fill-opacity=".7"/></g>'
     )
     return defs, art
 
