@@ -197,23 +197,109 @@ PULSE_CSS = (
 # ---------------------------------------------------------------- header
 
 
-def phoenix_mark():
-    """A rising bird drawn as flame feathers. Centred on (0, 0), about 250 x 230."""
-    wing = (
-        "M-10 -2 C-34 -26 -58 -62 -72 -110 C-74 -72 -66 -46 -52 -28 "
-        "C-80 -46 -104 -74 -118 -104 C-120 -58 -96 -24 -66 -6 "
-        "C-94 -14 -116 -30 -132 -52 C-124 -14 -88 14 -40 18 C-28 18 -16 14 -10 -2Z"
+def leaf(root, tip, width, bend=0.0):
+    """A feather: two quadratic curves from root to tip. bend > 0 curls it clockwise."""
+    (rx, ry), (tx, ty) = root, tip
+    dx, dy = tx - rx, ty - ry
+    length = (dx * dx + dy * dy) ** 0.5
+    nx, ny = -dy / length, dx / length
+    mx, my = rx + dx * 0.45 + nx * bend, ry + dy * 0.45 + ny * bend
+    a = (mx + nx * width, my + ny * width)
+    b = (mx - nx * width, my - ny * width)
+    return (
+        f"M{num(rx)} {num(ry)}Q{num(a[0])} {num(a[1])} {num(tx)} {num(ty)}"
+        f"Q{num(b[0])} {num(b[1])} {num(rx)} {num(ry)}Z"
     )
-    body = (
-        "M0 -118 C14 -92 22 -60 16 -30 C30 -14 30 14 18 36 C12 50 6 64 0 84 "
-        "C-6 64 -12 50 -18 36 C-30 14 -30 -14 -16 -30 C-22 -60 -14 -92 0 -118Z"
+
+
+def phoenix():
+    """A phoenix rising, wings raised, head in profile. Centred near (0, 0), about 330 x 340.
+
+    Returns (defs, art). The art is a <g id="px-art">; draw it with <use> so a blurred
+    copy can glow behind it and stay in step with the wing beat.
+    """
+    import math
+
+    defs = (
+        f'<radialGradient id="px-fire" cx="0" cy="-40" r="230" gradientUnits="userSpaceOnUse">'
+        f'<stop offset="0" stop-color="#FFF4D6"/><stop offset=".28" stop-color="{GOLD}"/>'
+        f'<stop offset=".62" stop-color="{EMBER}"/><stop offset="1" stop-color="{FLAME}"/></radialGradient>'
+        f'<linearGradient id="px-body" x1="0" y1="-120" x2="0" y2="70" gradientUnits="userSpaceOnUse">'
+        f'<stop offset="0" stop-color="#FFF8E6"/><stop offset=".45" stop-color="#FFD27A"/><stop offset="1" stop-color="{EMBER}"/></linearGradient>'
+        f'<linearGradient id="px-tail" x1="0" y1="40" x2="0" y2="215" gradientUnits="userSpaceOnUse">'
+        f'<stop offset="0" stop-color="{GOLD}"/><stop offset=".45" stop-color="{EMBER}"/>'
+        f'<stop offset="1" stop-color="{FLAME}" stop-opacity="0"/></linearGradient>'
     )
-    tail = (
-        "M-8 60 C-14 82 -30 98 -52 108 C-26 110 -10 100 0 84 "
-        "C10 100 26 110 52 108 C30 98 14 82 8 60Z"
+
+    def wing():
+        s, w = (16, -24), (74, -70)  # shoulder and wrist
+        parts = []
+        # Primaries: long feathers from the arm, fanning from outward to upward.
+        n = 9
+        for k in reversed(range(n)):
+            t = k / (n - 1)
+            root = (s[0] + (w[0] - s[0]) * t, s[1] + (w[1] - s[1]) * t)
+            ang = math.radians(4 + 76 * t)
+            length = 84 + 92 * t
+            tip = (root[0] + length * math.cos(ang), root[1] - length * math.sin(ang))
+            d = leaf(root, tip, 20 + 8 * t, bend=-10 - 12 * t)
+            shade = ' fill-opacity=".86"' if k % 2 else ""
+            parts.append(f'<path d="{d}" fill="url(#px-fire)"{shade}/>')
+            rib = leaf(root, (root[0] + (tip[0] - root[0]) * 0.8, root[1] + (tip[1] - root[1]) * 0.8), 1.2, bend=-8 - 9 * t)
+            parts.append(f'<path d="{rib}" fill="#FFF1CF" fill-opacity=".45"/>')
+        # Coverts: a shorter, brighter row over the arm.
+        m = 6
+        for k in reversed(range(m)):
+            t = k / (m - 1)
+            root = (s[0] - 2 + (w[0] - s[0]) * t * 0.92, s[1] + 4 + (w[1] - s[1]) * t * 0.92)
+            ang = math.radians(14 + 56 * t)
+            length = 40 + 26 * t
+            tip = (root[0] + length * math.cos(ang), root[1] - length * math.sin(ang))
+            parts.append(f'<path d="{leaf(root, tip, 15, bend=-5)}" fill="url(#px-body)" fill-opacity=".94"/>')
+        # The arm itself: a tapered band from shoulder to wrist.
+        arm = leaf((s[0] - 8, s[1] + 8), (w[0] + 8, w[1] - 8), 14, bend=-6)
+        parts.append(f'<path d="{arm}" fill="#FFE3A3"/>')
+        beat = (
+            f'<animateTransform attributeName="transform" type="rotate" values="0 {s[0]} {s[1]};-5 {s[0]} {s[1]};0 {s[0]} {s[1]}" '
+            f'keyTimes="0;.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" dur="3.6s" repeatCount="indefinite"/>'
+        )
+        return f"<g>{''.join(parts)}{beat}</g>"
+
+    def tail():
+        parts = []
+        plumes = [(-36, 112, 14), (-24, 130, -10), (-12, 148, 10), (0, 166, -6), (12, 148, -10), (24, 130, 10), (36, 112, -14)]
+        for deg, length, bend in plumes:
+            ang = math.radians(90 + deg)
+            root = (deg * 0.2, 38)
+            tip = (root[0] - length * math.cos(ang), root[1] + length * math.sin(ang))
+            parts.append(f'<path d="{leaf(root, tip, 20, bend=bend)}" fill="url(#px-tail)"/>')
+        # Two thin flames curling off the outer plumes.
+        parts.append(f'<path d="{leaf((-12, 56), (-92, 168), 6, bend=-18)}" fill="url(#px-tail)"/>')
+        parts.append(f'<path d="{leaf((12, 56), (92, 168), 6, bend=18)}" fill="url(#px-tail)"/>')
+        return "".join(parts)
+
+    body = leaf((0, -80), (0, 70), 44, 0)
+    neck = leaf((2, -48), (-4, -106), 22, bend=-4)
+    head = (
+        '<g transform="translate(-4 -110) scale(1.45) translate(4 110)">'
+        '<path d="M-14 -110 Q-6 -124 6 -118 Q12 -110 6 -100 Q-2 -94 -10 -98 Q-16 -102 -14 -110Z" fill="url(#px-body)"/>'
+        '<path d="M-13 -109 L-32 -103 L-12 -100Z" fill="#FFB547"/>'  # beak
+        '<circle cx="-5" cy="-110" r="1.9" fill="#3B1206"/></g>'
     )
-    shapes = f'<path d="{wing}"/><path d="{wing}" transform="scale(-1 1)"/><path d="{tail}"/><path d="{body}"/>'
-    return shapes
+    crest = "".join(
+        f'<path d="{leaf((2, -122), tip, 6, bend=b)}" fill="url(#px-fire)"/>'
+        for tip, b in (((42, -166), 8), ((22, -176), 6), ((2, -172), 4))
+    )
+    art = (
+        f'<g id="px-art">{tail()}'
+        f'<g transform="scale(-1 1)">{wing()}</g>{wing()}'
+        f'<path d="{body}" fill="url(#px-body)"/><path d="{neck}" fill="url(#px-body)"/>'
+        f"{crest}{head}</g>"
+    )
+    return defs, art
+
+
+PHOENIX_SCALE, PHOENIX_DY = 0.66, 14
 
 
 def header():
@@ -237,9 +323,6 @@ def header():
   <linearGradient id="name" x1="{NAME_X}" y1="0" x2="{num(NAME_X + name_w)}" y2="0" gradientUnits="userSpaceOnUse" spreadMethod="reflect">
     <stop offset="0" stop-color="{GOLD}"/><stop offset=".5" stop-color="{EMBER}"/><stop offset="1" stop-color="{FLAME}"/>
     <animateTransform attributeName="gradientTransform" type="translate" values="0 0;{num(name_w)} 0;0 0" dur="9s" repeatCount="indefinite"/>
-  </linearGradient>
-  <linearGradient id="bird" x1="0" y1="-120" x2="0" y2="110" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#FFE3A3"/><stop offset=".3" stop-color="{GOLD}"/><stop offset=".65" stop-color="{EMBER}"/><stop offset="1" stop-color="{FLAME}"/>
   </linearGradient>
   <linearGradient id="arc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{GOLD}"/><stop offset="1" stop-color="{FLAME}" stop-opacity="0"/></linearGradient>
   <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
@@ -287,13 +370,11 @@ def header():
     )
 
     # The bird: a blurred copy breathes behind the sharp one.
-    mark = phoenix_mark()
+    px_defs, px_art = phoenix()
+    out.append(f"<defs>{px_defs}{px_art}</defs>")
     out.append(
-        f'<g transform="translate({cx} {cy + 4}) scale(.78)">'
-        f'<g class="breathe" fill="{EMBER}" filter="url(#blur)">{mark}</g>'
-        f'<g fill="url(#bird)">{mark}</g>'
-        f'<path d="M0 -96 C8 -76 10 -54 6 -36 L0 -20 L-6 -36 C-10 -54 -8 -76 0 -96Z" fill="#FFF1CF" opacity=".55"/>'
-        f"</g>"
+        f'<g transform="translate({cx} {cy + PHOENIX_DY}) scale({PHOENIX_SCALE})">'
+        f'<use href="#px-art" class="breathe" filter="url(#blur)"/><use href="#px-art"/></g>'
     )
 
     # Embers rising off the bird.
@@ -486,10 +567,12 @@ def syntrox_logo(x, y):
 
 
 def algoclash_logo(x, y):
-    t, _ = text(MONO_B, "//", 34, x + 35, y + 45, FLAME, anchor="middle", tracking=-4)
+    """AlgoClash's own a//C mark (its favicon-black.svg), on its rounded black tile."""
+    src = (BRAND / "algoclash.svg").read_text()
+    inner = src.split(">", 1)[1].rsplit("</svg>", 1)[0]
     return (
-        f'<rect x="{x}" y="{y - 2}" width="70" height="70" rx="16" fill="#05070D" stroke="{STROKE}"/>'
-        f'<rect x="{x + 23}" y="{y + 52}" width="24" height="3" rx="1.5" fill="{CYAN}"/>{t}'
+        f'<svg x="{x}" y="{y - 2}" width="70" height="70" viewBox="0 0 40 40">{inner}</svg>'
+        f'<rect x="{x + .5}" y="{y - 1.5}" width="69" height="69" rx="15.5" fill="none" stroke="{STROKE}"/>'
     )
 
 

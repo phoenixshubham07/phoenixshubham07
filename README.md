@@ -5,9 +5,13 @@
 <p align="center">
   <a href="https://shubhambarik.com"><img src="https://img.shields.io/badge/Web-shubhambarik.com-ECEFF5?style=flat-square&labelColor=0E121B" alt="shubhambarik.com" /></a>
   <a href="https://www.linkedin.com/in/shubham-barik/"><img src="https://img.shields.io/badge/LinkedIn-shubham--barik-00E5F2?style=flat-square&logo=linkedin&logoColor=white&labelColor=0E121B" alt="LinkedIn" /></a>
-  <a href="mailto:shubhambarik2006@gmail.com"><img src="https://img.shields.io/badge/Email-shubhambarik2006-FF5A1F?style=flat-square&logo=gmail&logoColor=white&labelColor=0E121B" alt="Email" /></a>
-  <a href="https://starza.live"><img src="https://img.shields.io/badge/Play-starza.live-FFB547?style=flat-square&labelColor=0E121B" alt="starza.live" /></a>
-  <a href="https://supermaya.ai"><img src="https://img.shields.io/badge/Studio-supermaya.ai-C063F5?style=flat-square&labelColor=0E121B" alt="supermaya.ai" /></a>
+  <a href="mailto:shubhambarik2006@gmail.com"><img src="https://img.shields.io/badge/Email-shubhambarik2006%40gmail.com-FF5A1F?style=flat-square&logo=gmail&logoColor=white&labelColor=0E121B" alt="Email: shubhambarik2006@gmail.com" /></a>
+</p>
+
+<p align="center">
+  <a href="https://syntrox.io"><img src="https://img.shields.io/badge/Worked_on-syntrox.io-3B82F6?style=flat-square&labelColor=0E121B" alt="Worked on syntrox.io" /></a>
+  <a href="https://app.supermaya.ai"><img src="https://img.shields.io/badge/app.supermaya.ai-C063F5?style=flat-square" alt="app.supermaya.ai" /></a>
+  <a href="https://starza.live"><img src="https://img.shields.io/badge/starza.live-FFB547?style=flat-square" alt="starza.live" /></a>
 </p>
 
 I'm Shubham, an engineer in Pune. I work at [Supermaya](https://supermaya.ai), an AI drama and world studio, and on [Starza](https://starza.live), its streaming app where viewers play inside the episode. Since July 2026 I've merged 466 pull requests there, and I'm the top committer on the backend, the web app and Starza. I'm also a founding engineer at [Syntrox](https://syntrox.io), where I fine-tune its judge model and work on the backend and frontend, and I founded [AlgoClash](https://algoclash.com), real-time 1v1 coding battles. On the side I build engines and games. Next up: open source contributions in 2027.

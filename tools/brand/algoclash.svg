@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="32" height="32">
+  <defs>
+    <!-- Subtle Glow Filters for Favicon Scale (0.5 stdDev for sharpness) -->
+    <filter id="cyan-glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="0.5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id="red-glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="0.5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+  <!-- Rounded Square Background for PFP / Favicon -->
+  <rect width="40" height="40" rx="8" fill="#000000" />
+  <!-- Clean Horizontal Vector Glyphs (Slashes with flat cuts and equidistant spacing) -->
+  <g>
+    <!-- Small 'a' (White, exact Space Grotesk Bold single-story vector path, upright, left-aligned) -->
+    <g transform="translate(3.2, 14.5) scale(0.22, -0.22)" fill="#FFFFFF">
+      <path d="M22.40-51Q17.10-51 12.90-49.15Q8.70-47.30 6.25-43.75Q3.80-40.20 3.80-35.10Q3.80-27.40 9.20-23.50Q14.60-19.60 23-19.60L36.60-19.60L36.60-16.80Q36.60-13.30 34.40-11.05Q32.20-8.80 27.40-8.80Q22.70-8.80 20.40-10.95Q18.10-13.10 17.40-16.50L5.80-12.60Q7-8.80 9.65-5.65Q12.30-2.50 16.75-0.55Q21.20 1.40 27.60 1.40Q37.40 1.40 43.10-3.50Q48.80-8.40 48.80-17.70L48.80-36.20Q48.80-39.20 51.60-39.20L55.60-39.20L55.60-49.60L47.20-49.60Q43.50-49.60 41.10-47.80Q38.70-46 38.70-43L38.70-42.90L36.80-42.90Q36.40-44.10 35-46.05Q33.60-48 30.60-49.50Q27.60-51 22.40-51M24.60-40.80Q29.90-40.80 33.25-37.85Q36.60-34.90 36.60-30L36.60-29L23.90-29Q20.40-29 18.40-30.50Q16.40-32 16.40-34.70Q16.40-37.40 18.50-39.10Q20.60-40.80 24.60-40.80" />
+    </g>
+ 
+    <!-- Double Slash // (Red, skewed -18deg, flat butt caps matching the geometric aesthetic) -->
+    <g stroke="#FF3B30" stroke-width="2.4" stroke-linecap="butt" fill="none" filter="url(#red-glow)" transform="translate(20.9, 20.0) skewX(-18) translate(-20.9, -20.0)">
+      <!-- First Slash -->
+      <line x1="19.4" y1="13.5" x2="19.4" y2="26.5" />
+      <!-- Second Slash -->
+      <line x1="22.4" y1="13.5" x2="22.4" y2="26.5" />
+    </g>
+ 
+    <!-- Capital 'C' (Light Blue, blocky stencil path from LogoWordmark, right-aligned with equidistant spacing, skewed -18deg) -->
+    <g transform="translate(26.6, 14.0) skewX(-18) scale(0.26)" fill="#00F2FE" filter="url(#cyan-glow)">
+      <path d="M 0 8 L 8 0 L 36 0 L 36 10 L 12 10 L 12 36 L 36 36 L 36 46 L 8 46 L 0 38 Z" />
+    </g>
+  </g>
+</svg>
