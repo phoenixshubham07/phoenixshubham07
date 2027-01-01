@@ -11,9 +11,11 @@ Numbers and copy live in the data blocks near the bottom. Edit, rerun, commit.
 """
 
 import base64
+import hashlib
 import html
 import io
 import pathlib
+import re
 import urllib.request
 
 import uharfbuzz as hb
@@ -172,18 +174,33 @@ def img_uri(name):
     return "data:image/" + name.rsplit(".", 1)[1] + ";base64," + base64.b64encode((BRAND / name).read_bytes()).decode()
 
 
-def pill(x_right, y, label, dot, face=MONO, size=14, pulse=True):
-    """Rounded tag, right-aligned at x_right, vertically centred on y."""
-    _, tw = face.shape(label, size, 1.2)
-    pad, gap, r = 14, 10, 15
-    w = pad + 8 + gap + tw + pad
+def link_button(x_right, y, label, accent):
+    """A quiet outlined link, right-aligned at x_right: the domain, then a small north-east arrow."""
+    size, pad, gap, aw, h = 16, 16, 9, 8, 36
+    _, tw = SEMI.shape(label, size)
+    w = pad + tw + gap + aw + pad
     x = x_right - w
-    t, _ = text(face, label, size, x + pad + 8 + gap, y + size * 0.36, BODY, tracking=1.2)
-    cls = ' class="pulse"' if pulse else ""
+    t, _ = text(SEMI, label, size, x + pad, y + size * 0.35, TEXT)
+    ax, ay = x + pad + tw + gap, y - aw / 2
     return (
-        f'<rect x="{num(x)}" y="{num(y - r)}" width="{num(w)}" height="{2 * r}" rx="{r}" '
-        f'fill="#0B0F17" stroke="{STROKE}"/>'
-        f'<circle{cls} cx="{num(x + pad + 4)}" cy="{num(y)}" r="4" fill="{dot}"/>{t}'
+        f'<rect x="{num(x)}" y="{num(y - h / 2)}" width="{num(w)}" height="{h}" rx="10" '
+        f'fill="#FFFFFF" fill-opacity=".035" stroke="#2A3242"/>{t}'
+        f'<path d="M{num(ax)} {num(ay + aw)}L{num(ax + aw)} {num(ay)}M{num(ax + 1.5)} {num(ay)}H{num(ax + aw)}V{num(ay + aw - 1.5)}" '
+        f'fill="none" stroke="{accent}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+    ), w
+
+
+def tag(x, y, label, anchor="start"):
+    """A repo label the way GitHub draws one ("Private", "Public"): a thin outline, sentence case."""
+    size, padx, h = 14, 10, 24
+    _, tw = SEMI.shape(label, size)
+    w = tw + 2 * padx
+    if anchor == "end":
+        x -= w
+    t, _ = text(SEMI, label, size, x + padx, y + size * 0.35, MUTED)
+    return (
+        f'<rect x="{num(x + .5)}" y="{num(y - h / 2 + .5)}" width="{num(w - 1)}" height="{h - 1}" rx="{h / 2}" '
+        f'fill="none" stroke="#3A4353"/>{t}'
     ), w
 
 
@@ -485,10 +502,13 @@ def numbers(stats, note):
 # ---------------------------------------------------------------- experience cards
 
 
+TILE_H = 106
+
+
 def experience(c):
     W = 1200
     lines = wrap(REG, c["summary"], 24, W - 2 * 52)
-    H = 186 + 34 * len(lines) - 8 + 112 + 44
+    H = 186 + 34 * len(lines) - 8 + TILE_H + 44
     a, b = c["colors"]
     out = [
         f'<defs><clipPath id="clip"><rect width="{W}" height="{H}" rx="22"/></clipPath>'
@@ -497,7 +517,6 @@ def experience(c):
         f'<stop offset="1" stop-color="{b}" stop-opacity="0"/></radialGradient>'
         f'<linearGradient id="bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{a}"/>'
         f'<stop offset=".6" stop-color="{b}"/><stop offset="1" stop-color="{b}" stop-opacity="0"/></linearGradient></defs>',
-        f"<style>{PULSE_CSS}</style>",
         '<g clip-path="url(#clip)">',
         f'<rect width="{W}" height="{H}" fill="{CARD}"/>',
         f'<rect width="{W}" height="{H}" fill="url(#glow)"/>',
@@ -518,9 +537,9 @@ def experience(c):
 
     right = W - 48
     for label in reversed(c["links"]):
-        p, w = pill(right, 72, label, GREEN)
+        p, w = link_button(right, 72, label, a)
         out.append(p)
-        right -= w + 12
+        right -= w + 10
 
     y = 186
     for line in lines:
@@ -534,16 +553,15 @@ def experience(c):
     ty = y - 8
     for i, (label, desc) in enumerate(c["tiles"]):
         x = x0 + i * (tw + gap)
-        out.append(f'<rect x="{num(x)}" y="{num(ty)}" width="{num(tw)}" height="112" rx="14" fill="{TILE}" stroke="{STROKE}"/>')
-        out.append(f'<rect x="{num(x + 18)}" y="{num(ty + 22)}" width="18" height="3" rx="1.5" fill="{a}"/>')
-        t, _ = text(SEMI, label, 21, x + 18, ty + 53, TEXT)
+        out.append(f'<rect x="{num(x)}" y="{num(ty)}" width="{num(tw)}" height="{TILE_H}" rx="14" fill="{TILE}" stroke="{STROKE}"/>')
+        t, _ = text(SEMI, label, 21, x + 18, ty + 40, TEXT)
         out.append(t)
         desc_lines = wrap(REG, desc, 17.5, tw - 34)
         assert len(desc_lines) <= 2, f"tile text too long: {desc}"
         for k, line in enumerate(desc_lines):
-            t, _ = text(REG, line, 17.5, x + 18, ty + 79 + k * 22, MUTED)
+            t, _ = text(REG, line, 17.5, x + 18, ty + 67 + k * 22, MUTED)
             out.append(t)
-    assert ty + 112 <= H - 30, f"{c['name']} card overflows"
+    assert ty + TILE_H <= H - 30, f"{c['name']} card overflows"
     return svg(W, H, "".join(out), f"{c['name']}: {c['role'].lower()}. {c['summary']}")
 
 
@@ -578,11 +596,7 @@ def algoclash_title(x, y):
 
 # ---------------------------------------------------------------- project cards
 
-STATUS = {
-    "live": ("LIVE DEMO", GREEN),
-    "public": ("PUBLIC REPO", CYAN),
-    "private": ("PRIVATE", DIM),
-}
+STATUS = {"live": "Live demo", "public": "Public", "private": "Private"}
 
 
 def project(p):
@@ -593,7 +607,6 @@ def project(p):
         f'<stop offset="1" stop-color="{p["color"]}" stop-opacity="0"/></linearGradient>'
         f'<radialGradient id="glow" cx="0" cy="0" r="380" gradientUnits="userSpaceOnUse">'
         f'<stop offset="0" stop-color="{p["color"]}" stop-opacity=".10"/><stop offset="1" stop-color="{p["color"]}" stop-opacity="0"/></radialGradient></defs>',
-        f"<style>{PULSE_CSS}</style>",
         '<g clip-path="url(#clip)">',
         f'<rect width="{W}" height="{H}" fill="{CARD}"/><rect width="{W}" height="{H}" fill="url(#glow)"/>',
         f'<rect width="{W}" height="3" fill="url(#bar)"/></g>',
@@ -603,9 +616,8 @@ def project(p):
     out.append(f'<circle cx="{x0 + 6}" cy="47" r="6" fill="{p["color"]}"/>')
     t, _ = text(MONO, p["lang"], 16, x0 + 22, 52, MUTED, tracking=0.6)
     out.append(t)
-    label, dot = STATUS[p["status"]]
-    pl, _ = pill(W - 30, 47, label, dot, size=13, pulse=p["status"] == "live")
-    out.append(pl)
+    tg, _ = tag(W - 32, 47, STATUS[p["status"]], anchor="end")
+    out.append(tg)
     t, _ = text(BOLD, p["name"], 38, x0, 114, TEXT, tracking=-0.5)
     out.append(t)
     lines = wrap(REG, p["desc"], 21, W - 2 * x0)
@@ -638,17 +650,15 @@ def project_wide(p):
         f'clip-path="url(#pic)" href="{img_uri(p["image"])}"/>',
         f'<rect x="{ix + .5}" y="{iy + .5}" width="{iw - 1}" height="{ih - 1}" rx="13.5" fill="none" stroke="#000" stroke-opacity=".25"/>',
     ]
-    cap, cw = text(MONO, p["caption"], 13, ix + 30, iy + ih - 22, TEXT, tracking=0.6)
-    out.append(f'<rect x="{ix + 16}" y="{iy + ih - 44}" width="{num(cw + 28)}" height="32" rx="16" fill="#0A0D14" fill-opacity=".82"/>{cap}')
+    cap, cw = text(SEMI, p["caption"], 14, ix + 28, iy + ih - 23, TEXT)
+    out.append(f'<rect x="{ix + 16}" y="{iy + ih - 44}" width="{num(cw + 24)}" height="30" rx="8" fill="#0A0D14" fill-opacity=".78"/>{cap}')
 
     x0, col = 44, ix - 44 - 40
     out.append(f'<circle cx="{x0 + 6}" cy="51" r="6" fill="{p["color"]}"/>')
     t, lw = text(MONO, p["lang"], 16, x0 + 22, 56, MUTED, tracking=0.6)
     out.append(t)
-    label, dot = STATUS[p["status"]]
-    _, pw = pill(0, 51, label, dot, size=13, pulse=False)
-    pl, _ = pill(x0 + 22 + lw + 18 + pw, 51, label, dot, size=13, pulse=False)
-    out.append(pl)
+    tg, _ = tag(x0 + 22 + lw + 16, 51, STATUS[p["status"]])
+    out.append(tg)
     t, _ = text(BOLD, p["name"], 54, x0 - 2, 128, TEXT, tracking=-1)
     out.append(t)
     lines = wrap(REG, p["desc"], 22, col)
@@ -674,7 +684,6 @@ def project_wide(p):
 STATS = [
     ("466", "merged PRs", "at Supermaya, since July"),
     ("1,486", "commits", "across 3 Supermaya repos"),
-    ("#1", "committer", "on all three of them"),
 ]
 STATS_NOTE = "AS OF DEC 31, 2026"
 
@@ -734,7 +743,7 @@ KILN = {
     "code": ['sofa = sofa(color="navy") | against("north_wall")', 'lamp = lamp(style="floor") | right_of(sofa)', 'mug  = mug() | on(coffee)'],
     "stats": "8.9 MB binary · 5 ms previews · MCP server",
     "image": "kiln-living-room.webp",
-    "caption": "RENDERED BY KILN",
+    "caption": "Rendered by Kiln",
 }
 
 PROJECTS = [
@@ -764,8 +773,23 @@ def main():
     for p in PROJECTS:
         files[f"project-{p['slug']}.svg"] = project(p)
     for name, body in files.items():
-        (ASSETS / name).write_text(body, encoding="utf-8")
+        (ASSETS / name).write_text(body, encoding="utf-8", newline="\n")
         print(f"{name:28} {len(body) / 1024:6.1f} KB")
+    stamp_readme()
+
+
+def stamp_readme():
+    """Point each README image at ?v=<content hash>.
+
+    GitHub serves README images from a fixed /raw/main/ URL that browsers may cache for
+    5 minutes, so an updated image can look unchanged. A new hash gives it a new URL.
+    """
+    readme = ROOT / "README.md"
+    src = readme.read_text(encoding="utf-8")
+    for path in sorted(ASSETS.glob("*.svg")):
+        digest = hashlib.sha1(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:8]
+        src = re.sub(rf'assets/{re.escape(path.name)}(\?v=[0-9a-f]+)?"', f'assets/{path.name}?v={digest}"', src)
+    readme.write_text(src, encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

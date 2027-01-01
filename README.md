@@ -1,5 +1,5 @@
 <a href="https://github.com/phoenixshubham07">
-  <img src="assets/header.svg" width="100%" alt="Shubham Barik. I build what people only imagine. Now shipping interactive episodes on starza.live, AI video tools at supermaya.ai, and Kiln, a 3D engine for AI agents." />
+  <img src="assets/header.svg?v=50550573" width="100%" alt="Shubham Barik. I build what people only imagine. Now shipping interactive episodes on starza.live, AI video tools at supermaya.ai, and Kiln, a 3D engine for AI agents." />
 </a>
 
 <p align="center">
@@ -16,12 +16,12 @@
 
 I'm Shubham, an engineer in Pune. I work at [Supermaya](https://supermaya.ai), an AI drama and world studio, and on [Starza](https://starza.live), its streaming app where viewers play inside the episode. Since July 2026 I've merged 466 pull requests there, and I'm the top committer on the backend, the web app and Starza. I'm also a founding engineer at [Syntrox](https://syntrox.io), where I fine-tune its judge model and work on the backend and frontend, and I founded [AlgoClash](https://algoclash.com), real-time 1v1 coding battles. On the side I build engines and games. Next up: open source contributions in 2027.
 
-<img src="assets/numbers.svg" width="100%" alt="466 merged PRs at Supermaya since July 2026. 1,486 commits across 3 Supermaya repos. Top committer on all three." />
+<img src="assets/numbers.svg?v=564260e3" width="100%" alt="466 merged PRs at Supermaya since July 2026, and 1,486 commits across its 3 main repos." />
 
 ## Work
 
 <a href="https://supermaya.ai">
-  <img src="assets/supermaya.svg" width="100%" alt="Supermaya. Engineer, July 2026 to now. Starza web, Starza Android, Worlds and Adaptations." />
+  <img src="assets/supermaya.svg?v=275164e2" width="100%" alt="Supermaya. Engineer, July 2026 to now. Starza web, Starza Android, Worlds and Adaptations." />
 </a>
 
 **[Starza](https://starza.live)**, the viewer app. I wrote 259 of its 359 commits.
@@ -45,7 +45,7 @@ I'm Shubham, an engineer in Pune. I work at [Supermaya](https://supermaya.ai), a
 <br />
 
 <a href="https://syntrox.io">
-  <img src="assets/syntrox.svg" width="100%" alt="Syntrox. Founding engineer across backend, fine-tuning and frontend, 2026 to now. Runtime guardrails for AI agents." />
+  <img src="assets/syntrox.svg?v=feb2f790" width="100%" alt="Syntrox. Founding engineer across backend, fine-tuning and frontend, 2026 to now. Runtime guardrails for AI agents." />
 </a>
 
 **Fine-tuning.** I fine-tune Nucleus, the judge model behind Syntrox: Qwen3-4B with one QLoRA adapter per industry, trained with Unsloth.
@@ -61,7 +61,7 @@ I'm Shubham, an engineer in Pune. I work at [Supermaya](https://supermaya.ai), a
 <br />
 
 <a href="https://algoclash.com">
-  <img src="assets/algoclash.svg" width="100%" alt="AlgoClash, my own startup. Founder, 2026. Real-time 1v1 coding battles: match engine, code judge, ghost cursors and tournaments." />
+  <img src="assets/algoclash.svg?v=767a7dec" width="100%" alt="AlgoClash, my own startup. Founder, 2026. Real-time 1v1 coding battles: match engine, code judge, ghost cursors and tournaments." />
 </a>
 
 **[AlgoClash](https://algoclash.com)** is my own startup: two coders, one problem, one clock. I built it end to end, from the brand and its cyberpunk UI kit to the match engine and the judge.
@@ -74,17 +74,17 @@ I'm Shubham, an engineer in Pune. I work at [Supermaya](https://supermaya.ai), a
 
 ## Things I've built
 
-<img src="assets/project-kiln.svg" width="100%" alt="Kiln (Rust, private): a 3D engine AI agents can drive. A living room rendered by Kiln, next to the script lines that placed the sofa, lamp and mug. 8.9 MB binary, 5 ms previews, MCP server." />
+<img src="assets/project-kiln.svg?v=9da60a1a" width="100%" alt="Kiln (Rust, private): a 3D engine AI agents can drive. A living room rendered by Kiln, next to the script lines that placed the sofa, lamp and mug. 8.9 MB binary, 5 ms previews, MCP server." />
 
 <p align="center">
-  <a href="https://github.com/phoenixshubham07/precedent"><img src="assets/project-precedent.svg" width="49%" alt="Precedent (Python, INNOVEDAM 2026): organizational memory. 900/900 eval, 0 leaks, Postgres row-level security." /></a>
-  <a href="https://github.com/phoenixshubham07/Ingredio_ai"><img src="assets/project-ingredio.svg" width="49%" alt="Ingredio (TypeScript, HACKWARTS): an offline food label scanner." /></a>
+  <a href="https://github.com/phoenixshubham07/precedent"><img src="assets/project-precedent.svg?v=9b8ebaca" width="49%" alt="Precedent (Python, INNOVEDAM 2026): organizational memory. 900/900 eval, 0 leaks, Postgres row-level security." /></a>
+  <a href="https://github.com/phoenixshubham07/Ingredio_ai"><img src="assets/project-ingredio.svg?v=13239292" width="49%" alt="Ingredio (TypeScript, HACKWARTS): an offline food label scanner." /></a>
 </p>
 
 ## Stack
 
 <p align="center">
-  <img src="assets/stack.svg" width="70%" alt="TypeScript, Python, Rust, Kotlin, React, Next.js, Node.js, FastAPI, PostgreSQL, Redis, Docker, AWS, Three.js, Tailwind CSS, GitHub Actions, Linux" />
+  <img src="assets/stack.svg?v=69aac343" width="70%" alt="TypeScript, Python, Rust, Kotlin, React, Next.js, Node.js, FastAPI, PostgreSQL, Redis, Docker, AWS, Three.js, Tailwind CSS, GitHub Actions, Linux" />
 </p>
 
 ## Activity
